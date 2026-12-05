@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#020806">
-<title>THE MATRIX CHIBI EDITION — Beta 0.1</title>
+<title>THE MATRIX CHIBI EDITION — Beta 0.2</title>
 <style>
 :root{--g:#25ffc0;--g2:#0aa879;--panel:rgba(2,13,11,.88);--line:rgba(37,255,192,.42);--txt:#d9fff2}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020806;color:var(--txt);font-family:Arial,sans-serif;touch-action:none}
@@ -48,7 +48,7 @@ button:hover{background:#0b4a36;box-shadow:0 0 16px #00d99555}
 <body>
 <canvas id="game"></canvas>
 <div id="ui">
-  <div id="brand" class="panel"><div class="logo">THE MATRIX <span>CHIBI EDITION</span></div><div class="sub">SINGLE-PLAYER SIMULATION // BETA 0.1</div></div>
+  <div id="brand" class="panel"><div class="logo">THE MATRIX <span>CHIBI EDITION</span></div><div class="sub">SINGLE-PLAYER SIMULATION // BETA 0.2</div></div>
   <div id="stats" class="panel">
     <div class="statrow"><b>INTEGRITY</b><span id="hptext">100 / 100</span></div><div class="bar"><div id="hpbar" class="fill"></div></div>
     <div class="statrow"><b>EXPERIENCE</b><span id="xptext">LV 1 · 0 / 100 XP</span></div><div class="bar"><div id="xpbar" class="fill"></div></div>
@@ -69,7 +69,7 @@ button:hover{background:#0b4a36;box-shadow:0 0 16px #00d99555}
     <h1>THE MATRIX <span>CHIBI EDITION</span></h1>
     <div class="copy">The simulation is unstable. Hostile programs are hunting you inside a corrupted city sector. Fight through the agents, master your abilities, and confront the Sentinel.</div>
     <button id="start" class="primary">ENTER SIMULATION</button>
-    <div class="small">BETA 0.1 · LOCAL SINGLE PLAYER · PROGRESS SAVES IN THIS BROWSER</div>
+    <div class="small">BETA 0.2 · LOCAL SINGLE PLAYER · PROGRESS SAVES IN THIS BROWSER</div>
   </div>
 </div>
 <div id="pause" class="hidden">
@@ -123,15 +123,63 @@ for(let i=0;i<180;i++){
  const line=new THREE.Line(g,rainMat);line.position.set((Math.random()-.5)*85,Math.random()*24,(Math.random()-.5)*85);line.userData.speed=3+Math.random()*8;rainGroup.add(line);
 }
 const avatar=new THREE.Group();world.add(avatar);
-const bodyMat=mat(0x101b1b,0x05291f,.48,.35), trimMat=mat(0x0c8d68,0x00ffad,.3,.45), skinMat=mat(0xc28d72,0x000000,.85);
-box(avatar,.92,1.05,.48,0,1.15,0,bodyMat);
-box(avatar,.68,.68,.65,0,2.05,0,skinMat);
-box(avatar,.72,.18,.69,0,2.45,0,mat(0x07110f,0x002d20,.4,.2));
-box(avatar,.42,.09,.04,0,2.12,-.335,trimMat);
-const eyeMat=new THREE.MeshBasicMaterial({color:0x47ffd0});
-box(avatar,.12,.055,.025,-.16,2.14,-.34,eyeMat);box(avatar,.12,.055,.025,.16,2.14,-.34,eyeMat);
-const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(-.62,1.68,0);armR.position.set(.62,1.68,0);avatar.add(armL,armR);box(armL,.25,.9,.28,0,-.45,0,bodyMat);box(armR,.25,.9,.28,0,-.45,0,bodyMat);
-const legL=box(avatar,.32,.85,.36,-.25,.43,0,bodyMat),legR=box(avatar,.32,.85,.36,.25,.43,0,bodyMat);
+const coatMat=mat(0x080d10,0x020706,.38,.48), coatEdge=mat(0x152421,0x03170f,.42,.35);
+const trimMat=mat(0x087b5c,0x00d99a,.28,.55), skinMat=mat(0xb98268,0x000000,.82);
+const hairMat=mat(0x080b10,0x010203,.3,.18), hairHi=mat(0x17201f,0x020806,.32,.2);
+const shirtMat=mat(0x101719,0x00130d,.5,.2), bootMat=mat(0x050809,0x00110b,.4,.35);
+function ellipsoid(parent,x,y,z,sx,sy,sz,material){
+ const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),material);
+ mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
+function limb(parent,x,y,z,sx,sy,sz,material){
+ const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(sx,Math.max(.05,sy-sx*2),4,8),material);
+ mesh.position.set(x,y,z);mesh.scale.z=sz/Math.max(.001,sx*2);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
+// Compact body under a long, flared coat.
+box(avatar,.78,.95,.48,0,1.38,0,shirtMat);
+box(avatar,.92,1.42,.58,0,1.36,.015,coatMat);
+box(avatar,.18,1.52,.63,-.37,1.28,-.005,coatEdge);
+box(avatar,.18,1.52,.63,.37,1.28,-.005,coatEdge);
+box(avatar,.28,.22,.62,0,1.95,-.02,trimMat);
+box(avatar,.10,.9,.04,0,1.38,-.306,trimMat);
+// Separate coat tails add a readable silhouette while leaving the legs free.
+const tailL=box(avatar,.36,1.18,.16,-.27,.55,.20,coatMat);
+const tailR=box(avatar,.36,1.18,.16,.27,.55,.20,coatMat);
+tailL.rotation.z=-.08;tailR.rotation.z=.08;
+// Oversized chibi head, neck and swept-back layered hair.
+ellipsoid(avatar,0,2.35,0,.57,.61,.52,skinMat);
+box(avatar,.23,.20,.22,0,1.98,0,skinMat);
+ellipsoid(avatar,0,2.77,.035,.59,.28,.55,hairMat);
+ellipsoid(avatar,0,2.62,-.30,.56,.23,.27,hairMat);
+for(let i=0;i<5;i++){
+ const strand=ellipsoid(avatar,(i-2)*.16,2.72,.30+(Math.abs(i-2)*.018),.13,.11,.42,i%2?hairMat:hairHi);
+ strand.rotation.x=-.18;strand.rotation.z=(i-2)*-.10;
+}
+ellipsoid(avatar,-.36,2.54,.03,.20,.22,.38,hairMat).rotation.z=-.35;
+ellipsoid(avatar,.36,2.54,.03,.20,.22,.38,hairMat).rotation.z=.35;
+// Dark glasses with a subtle green reflected edge.
+box(avatar,.37,.15,.055,-.205,2.39,-.488,mat(0x030707,0x00120c,.18,.35));
+box(avatar,.37,.15,.055,.205,2.39,-.488,mat(0x030707,0x00120c,.18,.35));
+box(avatar,.08,.045,.06,0,2.43,-.51,trimMat);
+box(avatar,.76,.025,.025,0,2.49,-.49,trimMat);
+// Articulated arms: pivot at the shoulder so attacks visibly swing the whole arm.
+const armL=new THREE.Group(),armR=new THREE.Group();
+armL.position.set(-.53,1.82,0);armR.position.set(.53,1.82,0);avatar.add(armL,armR);
+limb(armL,0,-.38,0,.16,.82,.16,coatMat);
+ellipsoid(armL,0,-.78,-.015,.15,.14,.15,skinMat);
+box(armL,.32,.12,.30,0,-.12,0,coatEdge);
+limb(armR,0,-.38,0,.16,.82,.16,coatMat);
+ellipsoid(armR,0,-.78,-.015,.15,.14,.15,skinMat);
+box(armR,.32,.12,.30,0,-.12,0,coatEdge);
+// Articulated legs and polished boots.
+const legL=new THREE.Group(),legR=new THREE.Group();
+legL.position.set(-.24,.72,0);legR.position.set(.24,.72,0);avatar.add(legL,legR);
+limb(legL,0,-.30,0,.17,.70,.18,shirtMat);
+limb(legR,0,-.30,0,.17,.70,.18,shirtMat);
+box(legL,.36,.24,.52,0,-.69,-.075,bootMat);
+box(legR,.36,.24,.52,0,-.69,-.075,bootMat);
+box(legL,.37,.035,.53,0,-.79,-.075,trimMat);
+box(legR,.37,.035,.53,0,-.79,-.075,trimMat);
 avatar.position.set(0,0,0);
 const player={hp:100,maxHp:100,energy:100,xp:0,level:1,kills:0,attackCd:0,attackAnim:0,attackLunge:0,dodge:0,pulseCd:0,invuln:0,vy:0,onGround:true};
 const saved=(()=>{try{return JSON.parse(localStorage.getItem('matrix-chibi-edition-save')||'null')}catch{return null}})();
