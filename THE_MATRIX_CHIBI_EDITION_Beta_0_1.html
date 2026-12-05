@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#020806">
+<title>THE MATRIX CHIBI EDITION — Beta 0.1</title>
+<style>
+:root{--g:#25ffc0;--g2:#0aa879;--panel:rgba(2,13,11,.88);--line:rgba(37,255,192,.42);--txt:#d9fff2}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020806;color:var(--txt);font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);box-shadow:0 0 20px #00a87922,inset 0 0 22px #00a8790d;backdrop-filter:blur(8px)}
+#brand{position:absolute;top:14px;left:16px;padding:10px 14px;min-width:220px}
+.logo{font-weight:900;letter-spacing:3px;font-size:clamp(17px,3vw,25px);text-shadow:0 0 15px #12ffb1}
+.logo span{color:var(--g)}.sub{font-size:9px;letter-spacing:2px;color:#7dcbb0;margin-top:4px}
+#stats{position:absolute;top:14px;right:16px;width:min(250px,45vw);padding:10px 12px}
+.statrow{display:flex;justify-content:space-between;font-size:10px;letter-spacing:1px;margin:4px 0 5px;color:#a7dcca}
+.bar{height:8px;background:#18332c;border:1px solid #2d6655;margin-bottom:8px}.fill{height:100%;width:100%;background:linear-gradient(90deg,#00a875,#48ffbf);transition:width .15s}
+#mission{position:absolute;left:16px;top:120px;padding:10px 13px;max-width:260px;font-size:12px;line-height:1.5}
+.kicker{font-size:9px;letter-spacing:2px;color:var(--g);font-weight:bold;margin-bottom:4px}
+#prompt{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);padding:8px 14px;font-size:11px;letter-spacing:1px;display:none}
+#crosshair{position:absolute;left:50%;top:50%;width:12px;height:12px;transform:translate(-50%,-50%);border:1px solid #5dffcb;border-radius:50%;opacity:.65}
+#toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:12px;letter-spacing:2px;color:#b8ffe5;text-shadow:0 0 12px #00ffae;text-align:center;max-width:90vw}
+#bottom{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:10px;color:#82bda9;letter-spacing:1px;white-space:nowrap}
+#menu,#pause,#end{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#06251cdd,#010504f5);z-index:5}
+.dialog{width:min(520px,92vw);padding:clamp(20px,5vw,38px);text-align:center}
+h1{font-size:clamp(30px,8vw,56px);line-height:1;margin:0 0 8px;letter-spacing:4px;text-shadow:0 0 25px #00d995}
+h1 span{color:var(--g)}.tag{font-size:10px;letter-spacing:3px;color:#8bd9bd;margin-bottom:25px}
+.copy{font-size:13px;color:#b5d9cc;line-height:1.6;margin:12px 0 20px}
+button{pointer-events:auto;background:#06251c;color:#cffff0;border:1px solid #24dca6;padding:12px 18px;font-weight:bold;letter-spacing:1.5px;cursor:pointer}
+button:hover{background:#0b4a36;box-shadow:0 0 16px #00d99555}
+.primary{background:linear-gradient(90deg,#08734e,#0caa74);color:white;min-width:190px}
+.small{font-size:10px;color:#80ad9d;margin-top:18px}
+.hidden{display:none!important}
+#mobile{position:fixed;inset:0;z-index:3;pointer-events:none;display:none}
+#stick{position:absolute;left:22px;bottom:24px;width:124px;height:124px;border-radius:50%;background:#061c17aa;border:1px solid #36d9a080;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:39px;top:39px;width:46px;height:46px;border-radius:50%;background:#22dca477;border:1px solid #80ffda}
+.mbtns{position:absolute;right:16px;bottom:22px;display:grid;grid-template-columns:repeat(2,66px);gap:9px;pointer-events:auto}
+.mbtns button{width:66px;height:58px;padding:4px;font-size:10px;background:#06251cdd;border-radius:8px;touch-action:none}
+#lookhint{position:absolute;right:18px;bottom:155px;font-size:9px;color:#75ad98;text-align:right}
+@media(pointer:coarse),(max-width:800px){#mobile{display:block}#bottom{display:none}#mission{top:110px;max-width:190px;font-size:10px}#stats{width:165px}#brand{min-width:0}#crosshair{display:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui">
+  <div id="brand" class="panel"><div class="logo">THE MATRIX <span>CHIBI EDITION</span></div><div class="sub">SINGLE-PLAYER SIMULATION // BETA 0.1</div></div>
+  <div id="stats" class="panel">
+    <div class="statrow"><b>INTEGRITY</b><span id="hptext">100 / 100</span></div><div class="bar"><div id="hpbar" class="fill"></div></div>
+    <div class="statrow"><b>EXPERIENCE</b><span id="xptext">LV 1 · 0 / 100 XP</span></div><div class="bar"><div id="xpbar" class="fill"></div></div>
+    <div class="statrow"><b>ENERGY</b><span id="energytext">100%</span></div><div class="bar"><div id="energybar" class="fill"></div></div>
+  </div>
+  <div id="mission" class="panel"><div class="kicker">ACTIVE SIMULATION</div><b id="missiontitle">01 // BREAK THE LOOP</b><div id="missiontext">Clear the hostile programs: 0 / 8</div><div style="margin-top:7px;color:#72c8a8;font-size:10px">Objective: locate and neutralize hostile agents.</div></div>
+  <div id="crosshair"></div><div id="prompt" class="panel"></div><div id="toast"></div>
+  <div id="bottom">WASD MOVE · MOUSE LOOK · CLICK / SPACE ATTACK · SHIFT DODGE · Q PULSE · E JUMP · ESC PAUSE</div>
+</div>
+<div id="mobile">
+  <div id="stick"><div id="nub"></div></div>
+  <div id="lookhint">DRAG RIGHT SIDE TO LOOK</div>
+  <div class="mbtns"><button data-act="attack">ATTACK</button><button data-act="dodge">DODGE</button><button data-act="pulse">PULSE</button><button data-act="jump">JUMP</button></div>
+</div>
+<div id="menu">
+  <div class="dialog panel">
+    <div class="tag">AN ORIGINAL CYBERNETIC ACTION RPG</div>
+    <h1>THE MATRIX <span>CHIBI EDITION</span></h1>
+    <div class="copy">The simulation is unstable. Hostile programs are hunting you inside a corrupted city sector. Fight through the agents, master your abilities, and confront the Sentinel.</div>
+    <button id="start" class="primary">ENTER SIMULATION</button>
+    <div class="small">BETA 0.1 · LOCAL SINGLE PLAYER · PROGRESS SAVES IN THIS BROWSER</div>
+  </div>
+</div>
+<div id="pause" class="hidden">
+  <div class="dialog panel"><div class="tag">SIMULATION SUSPENDED</div><h1>PAUSED</h1><div class="copy">Your local simulation is safe.</div><button id="resume" class="primary">RESUME</button> <button id="reset">RESTART</button></div>
+</div>
+<div id="end" class="hidden">
+  <div class="dialog panel"><div class="tag">SIMULATION REPORT</div><h1 id="endtitle">SECTOR CLEARED</h1><div class="copy" id="endcopy">Mission complete.</div><button id="again" class="primary">PLAY AGAIN</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x020806);
+scene.fog=new THREE.FogExp2(0x06130f,0.021);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,180);
+const clock=new THREE.Clock();
+scene.add(new THREE.HemisphereLight(0x8affd5,0x101b19,1.3));
+const sun=new THREE.DirectionalLight(0x8affd5,2.1);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const greenLight=new THREE.PointLight(0x00ffad,35,45);greenLight.position.set(0,7,0);scene.add(greenLight);
+const world=new THREE.Group();scene.add(world);
+const mat=(color,emissive=0x000000,roughness=.7,metalness=.1)=>new THREE.MeshStandardMaterial({color,emissive,roughness,metalness});
+const floorMat=mat(0x081713,0x00160e,.95);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(180,180),floorMat);floor.rotation.x=-Math.PI/2;floor.position.y=-.08;floor.receiveShadow=true;world.add(floor);
+const grid=new THREE.GridHelper(160,100,0x168e68,0x0b3b2b);grid.position.y=-.06;world.add(grid);
+const city=new THREE.Group();world.add(city);
+function box(parent,w,h,d,x,y,z,material){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+const buildingMats=[mat(0x071b17,0x001d13,.7,.4),mat(0x0a211d,0x00291b,.55,.5),mat(0x101b1b,0x00130f,.8,.2)];
+for(let i=0;i<48;i++){
+ const side=i%4, lane=Math.floor(i/4), along=(lane-5.5)*8.2, offset=22+Math.floor(lane/3)*10;
+ const x=side<2?(side===0?-offset:offset):along;
+ const z=side>=2?(side===2?-offset:offset):along;
+ const h=8+((i*17)%19), w=4+((i*7)%3), d=4+((i*11)%3);
+ const b=box(city,w,h,d,x,h/2-.05,z,buildingMats[i%3]);
+ for(let k=0;k<Math.floor(h/3);k++){
+  const win=box(city,w*.72,.08,.035,x,h*.2+k*2.1,z+d/2+.02,mat(0x0c5b45,0x00ff9b,.35,.2));
+  win.castShadow=false;
+ }
+}
+const rainGroup=new THREE.Group();world.add(rainGroup);
+const rainMat=new THREE.MeshBasicMaterial({color:0x18ffad,transparent:true,opacity:.34});
+for(let i=0;i<180;i++){
+ const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,1.3+Math.random()*2.2,0)]);
+ const line=new THREE.Line(g,rainMat);line.position.set((Math.random()-.5)*85,Math.random()*24,(Math.random()-.5)*85);line.userData.speed=3+Math.random()*8;rainGroup.add(line);
+}
+const avatar=new THREE.Group();world.add(avatar);
+const bodyMat=mat(0x101b1b,0x05291f,.48,.35), trimMat=mat(0x0c8d68,0x00ffad,.3,.45), skinMat=mat(0xc28d72,0x000000,.85);
+box(avatar,.92,1.05,.48,0,1.15,0,bodyMat);
+box(avatar,.68,.68,.65,0,2.05,0,skinMat);
+box(avatar,.72,.18,.69,0,2.45,0,mat(0x07110f,0x002d20,.4,.2));
+box(avatar,.42,.09,.04,0,2.12,-.335,trimMat);
+const eyeMat=new THREE.MeshBasicMaterial({color:0x47ffd0});
+box(avatar,.12,.055,.025,-.16,2.14,-.34,eyeMat);box(avatar,.12,.055,.025,.16,2.14,-.34,eyeMat);
+const armL=box(avatar,.25,.9,.28,-.62,1.25,0,bodyMat),armR=box(avatar,.25,.9,.28,.62,1.25,0,bodyMat);
+const legL=box(avatar,.32,.85,.36,-.25,.43,0,bodyMat),legR=box(avatar,.32,.85,.36,.25,.43,0,bodyMat);
+avatar.position.set(0,0,0);
+const player={hp:100,maxHp:100,energy:100,xp:0,level:1,kills:0,attackCd:0,dodge:0,pulseCd:0,invuln:0,vy:0,onGround:true};
+const saved=(()=>{try{return JSON.parse(localStorage.getItem('matrix-chibi-edition-save')||'null')}catch{return null}})();
+if(saved&&saved.level){player.level=Math.min(20,Math.max(1,saved.level));player.xp=Math.max(0,Math.min(saved.xp||0,(player.level*100)-1));player.maxHp=100+(player.level-1)*10;player.hp=player.maxHp;player.kills=0}
+let yaw=0,pitch=.22,started=false,paused=false,ended=false,elapsed=0,spawnClock=0,bossSpawned=false,bossDead=false;
+const keys={};let moveTouch={x:0,y:0},lookTouch=null;
+const enemies=[];const projectiles=[];let boss=null;
+const ui={hp:document.querySelector('#hptext'),hpbar:document.querySelector('#hpbar'),xp:document.querySelector('#xptext'),xpbar:document.querySelector('#xpbar'),energy:document.querySelector('#energytext'),energybar:document.querySelector('#energybar'),mission:document.querySelector('#missiontext'),prompt:document.querySelector('#prompt'),toast:document.querySelector('#toast')};
+function toast(s){ui.toast.textContent=s;clearTimeout(toast.timer);toast.timer=setTimeout(()=>ui.toast.textContent='',2300)}
+function save(){localStorage.setItem('matrix-chibi-edition-save',JSON.stringify({level:player.level,xp:player.xp}))}
+function updateHud(){
+ ui.hp.textContent=`${Math.ceil(player.hp)} / ${player.maxHp}`;ui.hpbar.style.width=`${100*player.hp/player.maxHp}%`;
+ ui.xp.textContent=`LV ${player.level} · ${player.xp} / ${player.level*100} XP`;ui.xpbar.style.width=`${100*player.xp/(player.level*100)}%`;
+ ui.energy.textContent=`${Math.ceil(player.energy)}%`;ui.energybar.style.width=`${player.energy}%`;
+ ui.mission.textContent=bossDead?'Sentinel defeated. Sector stabilized.':bossSpawned?'Defeat the Sentinel.':`Clear the hostile programs: ${player.kills} / 8`;
+}
+function gainXp(n){player.xp+=n;while(player.xp>=player.level*100){player.xp-=player.level*100;player.level++;player.maxHp+=10;player.hp=player.maxHp;toast(`LEVEL UP — ${player.level}`)}save();updateHud()}
+function makeEnemy(x,z,isBoss=false){
+ const group=new THREE.Group();world.add(group);
+ const scale=isBoss?1.9:1;
+ const torso=box(group,.9*scale,1.2*scale,.55*scale,0,1.15*scale,0,mat(isBoss?0x321313:0x151d1b,isBoss?0x8b160e:0x260b07,.4,.4));
+ box(group,.68*scale,.68*scale,.65*scale,0,2.1*scale,0,mat(0x171c1b,0x3a0906,.4,.25));
+ box(group,.42*scale,.08*scale,.04*scale,0,2.14*scale,-.34*scale,new THREE.MeshBasicMaterial({color:isBoss?0xff3a28:0xff6b42}));
+ box(group,.25*scale,.9*scale,.28*scale,-.62*scale,1.2*scale,0,torso.material);
+ box(group,.25*scale,.9*scale,.28*scale,.62*scale,1.2*scale,0,torso.material);
+ box(group,.32*scale,.85*scale,.36*scale,-.24*scale,.43*scale,0,torso.material);
+ box(group,.32*scale,.85*scale,.36*scale,.24*scale,.43*scale,0,torso.material);
+ group.position.set(x,0,z);const e={group,hp:isBoss?320:55,maxHp:isBoss?320:55,boss:isBoss,attack:0,dead:false,phase:0};enemies.push(e);return e;
+}
+function spawnEnemy(){
+ const a=Math.random()*Math.PI*2,r=13+Math.random()*10;
+ makeEnemy(avatar.position.x+Math.cos(a)*r,avatar.position.z+Math.sin(a)*r);
+}
+function spawnBoss(){const x=avatar.position.x+Math.sin(yaw)*22;const z=avatar.position.z-Math.cos(yaw)*22;boss=makeEnemy(x,z,true);bossSpawned=true;toast('WARNING — SENTINEL SIGNATURE DETECTED');updateHud()}
+function damageEnemy(e,n){if(e.dead)return;e.hp-=n;if(e.hp<=0){e.dead=true;world.remove(e.group);player.kills++;gainXp(e.boss?250:35);if(e.boss){bossDead=true;finish(true)}else if(player.kills>=8&&!bossSpawned)spawnBoss();updateHud()}}
+function attack(){if(!started||paused||ended||player.attackCd>0)return;player.attackCd=.42;avatar.rotation.y=-yaw;let hit=null,best=3.7;
+ for(const e of enemies){if(e.dead)continue;const dx=e.group.position.x-avatar.position.x,dz=e.group.position.z-avatar.position.z,dist=Math.hypot(dx,dz);if(dist<best){const dir=Math.atan2(dx,-dz);let diff=Math.atan2(Math.sin(dir-yaw),Math.cos(dir-yaw));if(Math.abs(diff)<.9){best=dist;hit=e}}}
+ if(hit){damageEnemy(hit,player.level*24+26);toast(hit.boss?'SENTINEL HIT':'AGENT NEUTRALIZED');}else toast('STRIKE MISSED');
+ armR.rotation.x=-1.1;setTimeout(()=>armR.rotation.x=0,130);
+}
+function pulse(){if(!started||paused||ended||player.pulseCd>0||player.energy<35)return;player.energy-=35;player.pulseCd=5;const ring=new THREE.Mesh(new THREE.TorusGeometry(1, .08,8,64),new THREE.MeshBasicMaterial({color:0x37ffd0,transparent:true,opacity:.9}));ring.rotation.x=Math.PI/2;ring.position.copy(avatar.position);ring.position.y=.25;world.add(ring);let t=0;const anim=()=>{t+=.06;ring.scale.setScalar(1+t*5);ring.material.opacity=Math.max(0,1-t);if(t<1)requestAnimationFrame(anim);else{world.remove(ring);ring.geometry.dispose();ring.material.dispose()}};anim();for(const e of enemies)if(!e.dead&&e.group.position.distanceTo(avatar.position)<8)damageEnemy(e,player.level*30+45);toast('REALITY PULSE')}
+function dodge(){if(!started||paused||ended||player.dodge>0||player.energy<15)return;player.energy-=15;player.dodge=.32;player.invuln=.48;toast('PHASE SHIFT')}
+function jump(){if(player.onGround&&started&&!paused&&!ended){player.vy=7.5;player.onGround=false}}
+function finish(win){ended=true;document.querySelector('#endtitle').textContent=win?'SECTOR CLEARED':'SIMULATION FAILED';document.querySelector('#endcopy').textContent=win?'The Sentinel has been neutralized. Your progress has been saved.':'Your integrity reached zero. Your progression remains saved.';document.querySelector('#end').classList.remove('hidden')}
+function resetRun(){for(const e of enemies)world.remove(e.group);enemies.length=0;player.hp=player.maxHp;player.energy=100;player.kills=0;bossSpawned=false;bossDead=false;boss=null;avatar.position.set(0,0,0);ended=false;paused=false;document.querySelector('#end').classList.add('hidden');document.querySelector('#pause').classList.add('hidden');for(let i=0;i<4;i++)spawnEnemy();updateHud();toast('SIMULATION RESTARTED')}
+function start(){if(started)return;started=true;document.querySelector('#menu').classList.add('hidden');for(let i=0;i<4;i++)spawnEnemy();updateHud();toast('WELCOME BACK TO THE SIMULATION')}
+document.querySelector('#start').onclick=start;
+document.querySelector('#resume').onclick=()=>{paused=false;document.querySelector('#pause').classList.add('hidden')};
+document.querySelector('#reset').onclick=resetRun;document.querySelector('#again').onclick=resetRun;
+function pause(){if(!started||ended)return;paused=!paused;document.querySelector('#pause').classList.toggle('hidden',!paused)}
+addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Space')attack();if(e.code==='KeyQ')pulse();if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();if(e.code==='KeyE')jump();if(e.code==='Escape')pause()});
+addEventListener('keyup',e=>keys[e.code]=false);
+canvas.addEventListener('click',()=>{if(started&&!paused&&!ended&&document.pointerLockElement!==canvas&&matchMedia('(pointer:fine)').matches)canvas.requestPointerLock?.()});
+addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){yaw-=e.movementX*.0025;pitch=Math.max(-.05,Math.min(.65,pitch+e.movementY*.0018))}});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('mousedown',e=>{if(e.button===0&&started&&!paused&&!ended)attack()});
+const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');
+stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);moveStick(e)});
+stick.addEventListener('pointermove',e=>{if(stick.hasPointerCapture(e.pointerId))moveStick(e)});
+function moveStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.max(1,Math.hypot(dx,dy)),k=Math.min(1,48/len);moveTouch={x:dx/len*k,y:dy/len*k};nub.style.transform=`translate(${moveTouch.x*38}px,${moveTouch.y*38}px)`}
+function resetStick(){moveTouch={x:0,y:0};nub.style.transform='translate(0,0)'}
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.clientX>innerWidth*.48&&!e.target.closest('button')&&!e.target.closest('#stick'))lookTouch={x:e.clientX,y:e.clientY,id:e.pointerId}});
+addEventListener('pointermove',e=>{if(lookTouch&&lookTouch.id===e.pointerId){yaw-=(e.clientX-lookTouch.x)*.008;pitch=Math.max(-.05,Math.min(.65,pitch+(e.clientY-lookTouch.y)*.003));lookTouch={...lookTouch,x:e.clientX,y:e.clientY}}});
+addEventListener('pointerup',e=>{if(lookTouch&&lookTouch.id===e.pointerId)lookTouch=null});
+document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const a=b.dataset.act;if(a==='attack')attack();if(a==='dodge')dodge();if(a==='pulse')pulse();if(a==='jump')jump()}));
+function update(dt){
+ if(!started||paused||ended)return;
+ elapsed+=dt;player.attackCd=Math.max(0,player.attackCd-dt);player.dodge=Math.max(0,player.dodge-dt);player.invuln=Math.max(0,player.invuln-dt);player.pulseCd=Math.max(0,player.pulseCd-dt);player.energy=Math.min(100,player.energy+dt*8);
+ const ix=(keys.KeyD?1:0)-(keys.KeyA?1:0)+moveTouch.x, iz=(keys.KeyS?1:0)-(keys.KeyW?1:0)+moveTouch.y;
+ const mag=Math.min(1,Math.hypot(ix,iz));let vx=0,vz=0;
+ if(mag>.08){const localX=ix/mag,localZ=iz/mag;vx=(localX*Math.cos(yaw)-localZ*Math.sin(yaw))*5.5;vz=(localX*Math.sin(yaw)+localZ*Math.cos(yaw))*5.5;avatar.rotation.y=Math.atan2(-vx,-vz)}
+ if(player.dodge>0){vx*=2.4;vz*=2.4}
+ avatar.position.x+=vx*dt;avatar.position.z+=vz*dt;avatar.position.x=Math.max(-65,Math.min(65,avatar.position.x));avatar.position.z=Math.max(-65,Math.min(65,avatar.position.z));
+ player.vy-=18*dt;avatar.position.y+=player.vy*dt;if(avatar.position.y<=0){avatar.position.y=0;player.vy=0;player.onGround=true}
+ const moving=mag>.08;const swing=moving?Math.sin(elapsed*10)*.45:Math.sin(elapsed*1.5)*.04;legL.rotation.x=swing;legR.rotation.x=-swing;armL.rotation.x=-swing*.7;
+ const camDist=7.5,camHeight=3.4;
+ const desired=new THREE.Vector3(avatar.position.x-Math.sin(yaw)*camDist,avatar.position.y+camHeight+pitch*3,avatar.position.z+Math.cos(yaw)*camDist);
+ camera.position.lerp(desired,1-Math.exp(-dt*5));camera.lookAt(avatar.position.x,avatar.position.y+1.4,avatar.position.z);
+ for(const e of enemies){if(e.dead)continue;const p=e.group.position,dx=avatar.position.x-p.x,dz=avatar.position.z-p.z,dist=Math.hypot(dx,dz);e.attack-=dt;if(dist>(e.boss?2.5:1.65)){const speed=e.boss?1.8:2.2;p.x+=dx/(dist||1)*speed*dt;p.z+=dz/(dist||1)*speed*dt;e.group.rotation.y=Math.atan2(dx,dz)}else if(e.attack<=0){e.attack=e.boss?1.1:1.45;if(player.invuln<=0){player.hp-=e.boss?14:8;toast(e.boss?'SENTINEL STRIKE':'AGENT ATTACK');if(player.hp<=0){player.hp=0;finish(false)}}}}
+ for(const l of rainGroup.children){l.position.y-=l.userData.speed*dt;if(l.position.y<0)l.position.y=24}
+ if(player.kills<8&&!bossSpawned){spawnClock+=dt;if(spawnClock>5&&enemies.filter(e=>!e.dead&&!e.boss).length<4){spawnEnemy();spawnClock=0}}
+ updateHud();
+}
+function render(){requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
+render();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.setSize(innerWidth,innerHeight)});
+updateHud();
+</script>
+</body>
+</html>
